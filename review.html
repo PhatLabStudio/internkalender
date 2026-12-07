@@ -641,7 +641,8 @@ if (isClient) { const hl = document.getElementById("homeLink"); hl.removeAttribu
 (() => {
   const fl = document.getElementById("fromLink"), from = params.get("from"), aid = params.get("aid");
   let href = null, txt = null;
-  if (from === "portal") { href = "portal.html#laater"; txt = "← Tilbake til artistsiden"; }
+  if (from === "home") { href = "./"; txt = "← Forsiden"; }
+  else if (from === "portal") { href = "portal.html#laater"; txt = "← Tilbake til artistsiden"; }
   else if (from === "artist" && aid) { href = "artist.html?id=" + encodeURIComponent(aid) + "#laater"; txt = "← Tilbake til artistprofilen"; }
   else {
     try { const r = new URL(document.referrer); if (r.origin === location.origin && /\/(portal|artist)\.html$/.test(r.pathname)) { href = r.pathname + r.search + "#laater"; txt = /portal/.test(r.pathname) ? "← Tilbake til artistsiden" : "← Tilbake til artistprofilen"; } } catch {}
