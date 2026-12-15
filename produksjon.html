@@ -489,10 +489,8 @@ function renderTabs(){
       <select id="artistSel" class="asel">${opts}</select>
     </div>
     ${cur && safeUrl(cur.dropbox)?`<a class="btn dbx" href="${esc(safeUrl(cur.dropbox))}" target="_blank" rel="noopener noreferrer">${DBX}Åpne Dropbox</a>`:""}
-    ${cur && !safeUrl(cur.dropbox)?`<button class="btn ghost" type="button" data-edit-artist="${esc(cur.id)}" style="color:var(--muted)">${DBX}Legg til Dropbox-lenke</button>`:""}
-    ${cur?`<a class="btn profbtn" href="artist.html?id=${encodeURIComponent(cur.id)}" style="--pc:${esc(cur.color||"#D946EF")}" title="Åpne artistprofilen: låter, sosiale medier, dokumenter og artistportal">Åpne artistprofil →</a>`:""}
-    ${cur?`<a class="btn" href="review.html?a=${encodeURIComponent(cur.id)}" title="Åpne artistens mappe i Review">Review-mappe ↗</a>`:""}
-    ${cur?`<button class="btn" type="button" data-edit-artist="${esc(cur.id)}">Rediger artist</button>`:""}`;
+    ${cur?`<a class="btn profbtn" href="artist.html?id=${encodeURIComponent(cur.id)}" style="--pc:${esc(cur.color||"#D946EF")}" title="Låter, sosiale medier, dokumenter, artistportal – og rediger navn, farge og Dropbox">Artistprofil og innstillinger →</a>`:""}
+    ${cur?`<a class="btn" href="review.html?a=${encodeURIComponent(cur.id)}" title="Åpne artistens mappe i Review">Review-mappe ↗</a>`:""}`;
 }
 
 function renderToolbar(){
@@ -974,7 +972,7 @@ document.addEventListener("click", async e=>{
       d.dropbox=(d.dropbox||"").trim(); if(d.dropbox && !/^https?:\/\//i.test(d.dropbox)) d.dropbox="https://"+d.dropbox;
       if(d.dropbox && !safeUrl(d.dropbox)){ toast("Lenken må starte med https:// og kan ikke ha mellomrom."); const f=$("a-dbx"); if(f) f.focus(); return; }
       const ok = await saveArtist(d);
-      if(ok){ const isNew=modal.isNew; closeModal(); if(isNew) location.hash="artist-"+d.id; }
+      if(ok){ const isNew=modal.isNew; closeModal(); if(isNew) location.href="artist.html?id="+encodeURIComponent(d.id)+"#profil"; }
       return;
     }
   }

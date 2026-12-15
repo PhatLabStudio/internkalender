@@ -30,7 +30,12 @@ table.pay .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowr
 @media (max-width:640px){table.pay th:nth-child(3),table.pay td:nth-child(3){display:none}}
 .btn.dbx{background:#0061FE;border-color:#0061FE;color:#fff;font-weight:600}
 .btn.dbx:hover{background:#1A73FF;border-color:#1A73FF}
-@media (max-width:640px){#dbxBtn,#dbxAdd{order:3;width:100%}}
+@media (max-width:640px){#dbxBtn,#dbxAdd,#editArtist{order:3;width:100%}}
+.swatches{display:flex;flex-wrap:wrap;gap:8px;padding-top:4px}
+.swatch{width:30px;height:30px;border-radius:50%;border:2px solid transparent;background:var(--dc);cursor:pointer;box-shadow:inset 0 0 0 2px rgba(0,0,0,.25)}
+.swatch[aria-pressed="true"]{border-color:#fff;box-shadow:0 0 0 2px var(--dc)}
+.flab{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+.danger-zone{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px;border-color:rgba(255,107,107,.35)}
 .vis{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);cursor:pointer}
 .vis input{accent-color:#D946EF}
 </style>
@@ -57,6 +62,7 @@ table.pay .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowr
       </div>
       <a class="btn dbx hidden" id="dbxBtn" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M6 2 0 6l6 4 6-4zm12 0-6 4 6 4 6-4zM0 14l6 4 6-4-6-4zm18-4-6 4 6 4 6-4zM6 19.3l6 4 6-4-6-4z"/></svg>Dropbox-mappe</a>
       <button class="btn sub hidden" id="dbxAdd" type="button">+ Legg til Dropbox-mappe</button>
+      <button class="btn sub" id="editArtist" type="button" title="Endre navn, farge, kontaktinfo, lenker og Dropbox">✎ Rediger artist</button>
       <a class="btn sub hidden" id="previewPortal" target="_blank" rel="noopener">Se portalen ↗</a>
     </div>
     <div class="stats" id="stats"></div>
@@ -110,6 +116,11 @@ table.pay .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowr
   <!-- PROFIL -->
   <section id="v-profil" class="hidden">
     <form class="panel pform" id="profForm" autocomplete="off">
+      <h3 class="sec" style="margin-top:0">Artist</h3>
+      <div class="f2">
+        <div class="f"><label for="pf-name">Artistnavn</label><input id="pf-name" maxlength="120" required></div>
+        <div class="f"><span class="flab">Farge</span><div class="swatches" id="pf-colors"></div><span class="hint">Brukes i kalendere, Review og på artistsiden.</span></div>
+      </div>
       <div class="f"><label for="pf-bio">Om artisten</label><textarea id="pf-bio" maxlength="4000" placeholder="Kort bio, sjanger, hva dere jobber med …"></textarea></div>
       <div class="f2">
         <div class="f"><label for="pf-genre">Sjanger</label><input id="pf-genre" maxlength="120" placeholder="For eksempel synthpop"></div>
@@ -137,6 +148,11 @@ table.pay .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowr
       <div class="f"><label for="pf-notes">Interne notater</label><textarea id="pf-notes" maxlength="8000" placeholder="Vises aldri for artisten"></textarea></div>
       <div class="mfoot"><span class="muted" id="pfSaved" style="font-size:13px"></span><span class="spacer"></span><button class="btn primary" id="pfSave">Lagre profil</button></div>
     </form>
+    <div class="panel danger-zone">
+      <div><b>Slett artist</b><div class="muted" id="delInfo" style="font-size:13px;margin-top:2px"></div></div>
+      <span class="spacer"></span>
+      <button class="btn danger" id="delArtist" type="button">Slett artist</button>
+    </div>
   </section>
 
   <!-- ØKONOMI -->
@@ -482,16 +498,38 @@ armDelete($("d-del"), async () => { await fn("doc_delete", { doc_id: editDoc.id 
 
 /* ---------- Profil ---------- */
 const PF = { bio: "pf-bio", genre: "pf-genre", contact_name: "pf-contact", email: "pf-email", phone: "pf-phone", instagram: "pf-ig", tiktok: "pf-tt", youtube: "pf-yt", spotify: "pf-sp", website: "pf-web", booking_aliases: "pf-alias", internal_notes: "pf-notes" };
-function fillProfile() { for (const [k, id] of Object.entries(PF)) $(id).value = D.profile[k] || ""; $("pf-dbx").value = D.artist.dropbox || ""; $("pf-alias").placeholder = D.artist.name + " (standard)"; $("pfSaved").textContent = D.profile.updated_at ? "Sist endret " + dShort(D.profile.updated_at) : ""; }
+const ART_COLORS = ["#D946EF","#7C3AED","#F97316","#EC4899","#22C55E","#38BDF8","#FACC15","#8B7FB8"];
+let pfColor = null;
+function drawColors() {
+  const box = $("pf-colors"); box.replaceChildren();
+  const list = ART_COLORS.includes(pfColor) || !pfColor ? ART_COLORS : [...ART_COLORS, pfColor];
+  for (const c of list) { const b = document.createElement("button"); b.type = "button"; b.className = "swatch"; b.style.setProperty("--dc", c); b.setAttribute("aria-pressed", String(c === pfColor)); b.setAttribute("aria-label", "Farge " + c); b.onclick = () => { pfColor = c; drawColors(); }; box.appendChild(b); }
+}
+function fillProfile() { $("pf-name").value = D.artist.name || ""; pfColor = D.artist.color || ART_COLORS[0]; drawColors();
+  const n = (D.songs || []).length; $("delInfo").textContent = "Fjerner artisten fra produksjonskalenderen" + (n ? " sammen med " + n + (n === 1 ? " låt" : " låter") : "") + ". Kan ikke angres.";
+  for (const [k, id] of Object.entries(PF)) $(id).value = D.profile[k] || ""; $("pf-dbx").value = D.artist.dropbox || ""; $("pf-alias").placeholder = D.artist.name + " (standard)"; $("pfSaved").textContent = D.profile.updated_at ? "Sist endret " + dShort(D.profile.updated_at) : ""; }
 $("profForm").addEventListener("submit", async (e) => {
   e.preventDefault(); const p = {}; for (const [k, id] of Object.entries(PF)) p[k] = $(id).value.trim();
+  const nm = $("pf-name").value.trim(); if (!nm) { toast("Skriv inn artistnavn", true); $("pf-name").focus(); return; }
   try {
+    if (nm !== D.artist.name || pfColor !== D.artist.color) { const { error } = await sb.from("prod_artists").update({ name: nm, color: pfColor }).eq("id", AID); if (error) throw new Error("Kunne ikke lagre navn/farge: " + error.message); }
     await rpc("art_studio_save_profile", { aid: AID, p });
     if (($("pf-dbx").value.trim() || null) !== (D.artist.dropbox || null)) await rpc("art_studio_set_dropbox", { aid: AID, url: $("pf-dbx").value.trim() });
     toast("Profil lagret"); load();
   } catch (err) { toast(err.message, true); }
 });
 
+$("editArtist").onclick = () => { tab = "profil"; history.replaceState(null, "", "#profil"); renderTabs(); setTimeout(() => { $("pf-name").scrollIntoView({ block: "center", behavior: "smooth" }); $("pf-name").focus(); }, 50); };
+$("delArtist").onclick = async () => {
+  const b = $("delArtist");
+  if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "Sikker? Trykk igjen"; setTimeout(() => { delete b.dataset.armed; b.textContent = "Slett artist"; }, 4000); return; }
+  b.disabled = true;
+  try {
+    let r = await sb.from("prod_songs").delete().eq("artist_id", AID); if (r.error) throw new Error(r.error.message);
+    r = await sb.from("prod_artists").delete().eq("id", AID); if (r.error) throw new Error(r.error.message);
+    toast("Artisten er slettet"); setTimeout(() => location.href = "produksjon.html#mapper", 700);
+  } catch (err) { toast("Kunne ikke slette: " + err.message, true); b.disabled = false; }
+};
 $("dbxAdd").onclick = () => { tab = "profil"; history.replaceState(null, "", "#profil"); renderTabs(); setTimeout(() => { $("pf-dbx").scrollIntoView({ block: "center", behavior: "smooth" }); $("pf-dbx").focus(); }, 50); };
 
 /* ---------- Økonomi (admin-PIN) ---------- */
