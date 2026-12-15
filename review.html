@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Phat Lab Review</title>
+<title>Review · Phat Lab</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -395,7 +395,7 @@ html,body{overflow-x:hidden}
 <!-- Prosjektliste (studio) -->
 <section id="vList" class="wrap hidden">
   <div class="listhead">
-    <h1 id="listTitle">Artister</h1>
+    <h1 id="listTitle">Review</h1>
     <div class="spacer"></div>
     <input type="text" class="search" id="search" placeholder="Søk…">
   </div>
@@ -722,7 +722,7 @@ function renderList() {
   if (curArtist) $("crumbProd").href = "produksjon.html#artist-" + encodeURIComponent(curArtist);
   $("backBtn").classList.toggle("hidden", curArtist == null || !!q); $("backBtn").textContent = "← Alle artister";
   const ca = curArtist ? artistById(curArtist) : null;
-  $("listTitle").textContent = q ? "Søk" : curArtist == null ? "Artister" : curArtist === "" ? "Uten artist" : (ca ? ca.name : "Artist");
+  $("listTitle").textContent = q ? "Søk" : curArtist == null ? "Review" : curArtist === "" ? "Uten artist" : (ca ? ca.name : "Artist");
   if (inFolders) {
     // Mappeoversikt: én mappe per artist (samme liste som produksjonskalenderen)
     const groups = [...artists.map(a => ({ id: a.id, name: a.name, color: a.color })), { id: "", name: "Uten artist", color: null }];
