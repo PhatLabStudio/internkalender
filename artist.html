@@ -43,10 +43,10 @@ table.pay .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowr
 <body>
 <header class="top">
   <a class="logo" href="phatlab-admin/">PHAT <span>LAB</span></a>
-  <span class="crumb">/ <a href="phatlab-admin/">Admin</a> / <a href="produksjon.html#mapper">Produksjon</a> / <span id="crumbName">Artist</span></span>
+  <span class="crumb">/ <a href="phatlab-admin/">Admin</a> / <a href="produksjon.html#mapper">Intranett</a> / <span id="crumbName">Artist</span></span>
   <span class="spacer"></span>
   <span class="navlinks">
-    <a class="btn ghost sm" id="navProd" href="produksjon.html">Produksjonskalender</a>
+    <a class="btn ghost sm" id="navProd" href="produksjon.html">Intranett</a>
     <a class="btn ghost sm" id="navReview" href="review.html">Review</a>
   </span>
   <button class="btn ghost sm" id="logout" type="button">Logg ut</button>
@@ -142,7 +142,7 @@ table.pay .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowr
       </div>
       <h3 class="sec" style="margin-top:6px">Bare for studioet</h3>
       <div class="f"><label for="pf-dbx">Dropbox-mappe</label><input id="pf-dbx" maxlength="1000" placeholder="https://www.dropbox.com/home/PHAT LAB STUDIO/Artister/…">
-        <span class="hint">Samme lenke som i produksjonskalenderen. Vises bare for studioet.</span></div>
+        <span class="hint">Samme lenke som i intranettet. Vises bare for studioet.</span></div>
       <div class="f"><label for="pf-alias">Navn i bookingkalenderen</label><input id="pf-alias" maxlength="300" placeholder="Artistnavn, kallenavn, bandnavn – skill med komma">
         <span class="hint">Bookinger med disse navnene vises i artistens kalender. Står feltet tomt, brukes artistnavnet.</span></div>
       <div class="f"><label for="pf-notes">Interne notater</label><textarea id="pf-notes" maxlength="8000" placeholder="Vises aldri for artisten"></textarea></div>
@@ -391,7 +391,7 @@ function renderSongs() {
     for (const r of loose) { const rv = el("div", "rv"); const g = el("div", "grow"); g.append(el("b", null, r.title), document.createTextNode(" · " + r.versions + " versjoner" + (r.archived ? " · arkivert" : ""))); const o = el("a", "btn sub sm", "Åpne ↗"); o.href = "review.html?p=" + encodeURIComponent(r.id) + "&from=artist&aid=" + encodeURIComponent(AID); rv.append(g, o); c.appendChild(rv); }
     box.appendChild(c);
   }
-  if (!D.songs.length && !loose.length) { const e = el("div", "empty"); e.innerHTML = "Ingen låter ennå. Legg dem inn i <a href=\"produksjon.html#artist-" + esc(encodeURIComponent(AID)) + "\">produksjonskalenderen</a>."; box.appendChild(e); }
+  if (!D.songs.length && !loose.length) { const e = el("div", "empty"); e.innerHTML = "Ingen låter ennå. Legg dem inn i <a href=\"produksjon.html#artist-" + esc(encodeURIComponent(AID)) + "\">intranettet</a>."; box.appendChild(e); }
 }
 
 /* ---------- Kalender og planer ---------- */
@@ -506,7 +506,7 @@ function drawColors() {
   for (const c of list) { const b = document.createElement("button"); b.type = "button"; b.className = "swatch"; b.style.setProperty("--dc", c); b.setAttribute("aria-pressed", String(c === pfColor)); b.setAttribute("aria-label", "Farge " + c); b.onclick = () => { pfColor = c; drawColors(); }; box.appendChild(b); }
 }
 function fillProfile() { $("pf-name").value = D.artist.name || ""; pfColor = D.artist.color || ART_COLORS[0]; drawColors();
-  const n = (D.songs || []).length; $("delInfo").textContent = "Fjerner artisten fra produksjonskalenderen" + (n ? " sammen med " + n + (n === 1 ? " låt" : " låter") : "") + ". Kan ikke angres.";
+  const n = (D.songs || []).length; $("delInfo").textContent = "Fjerner artisten fra intranettet" + (n ? " sammen med " + n + (n === 1 ? " låt" : " låter") : "") + ". Kan ikke angres.";
   for (const [k, id] of Object.entries(PF)) $(id).value = D.profile[k] || ""; $("pf-dbx").value = D.artist.dropbox || ""; $("pf-alias").placeholder = D.artist.name + " (standard)"; $("pfSaved").textContent = D.profile.updated_at ? "Sist endret " + dShort(D.profile.updated_at) : ""; }
 $("profForm").addEventListener("submit", async (e) => {
   e.preventDefault(); const p = {}; for (const [k, id] of Object.entries(PF)) p[k] = $(id).value.trim();
