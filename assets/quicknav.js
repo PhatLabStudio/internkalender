@@ -5,7 +5,7 @@
   const LINKS = [
     ["", "Start", "M3 11.5 12 4l9 7.5M5.5 10v10h13V10"],
     ["phatlab-admin/", "Admin", "M4 10.5h16v10H4zM8 10.5V7a4 4 0 0 1 8 0v3.5"],
-    ["produksjon.html", "Produksjonskalender", "M3 5h18v15H3zM3 10h18M8 3v4M16 3v4"],
+    ["produksjon.html", "Produksjon og artister", "M3 5h18v15H3zM3 10h18M8 3v4M16 3v4"],
     ["review.html", "Review", "M4 12h1M8 8v8M12 5v14M16 9v6M20 11v2"],
     ["booking.html", "Bookingkalender", "M3 5h18v15H3zM3 10h18M8 14h3"],
     ["phatlab-admin/okonomi.html", "Økonomi", "M12 3v18M17 7.5c0-1.9-2.2-3-5-3s-5 1.1-5 3 2.2 2.7 5 3.5 5 1.6 5 3.5-2.2 3-5 3-5-1.1-5-3"],
