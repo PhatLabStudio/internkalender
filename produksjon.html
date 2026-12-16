@@ -36,6 +36,11 @@ header.top{display:flex;align-items:flex-end;justify-content:space-between;gap:1
 .brand small{font:500 12px var(--f-mono);color:var(--muted);letter-spacing:.06em;text-transform:uppercase;display:flex;align-items:center;gap:6px}
 .logo{font:700 15px var(--f-display);letter-spacing:.04em;color:var(--ink)}
 .logo span{background:var(--grad-hot);-webkit-background-clip:text;background-clip:text;color:transparent}
+.backcrumb{display:inline-flex;align-items:center;gap:6px;margin:8px 0 6px;padding:6px 12px 6px 10px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}
+.backcrumb:hover{border-color:#D946EF}
+.brand .backcrumb+h1{margin-top:2px}
+.brand small+.backcrumb{display:flex;width:max-content}
+.backcrumb.hidden{display:none!important}
 h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 h1{font:700 clamp(24px,3vw,32px)/1.1 var(--f-display);margin:0;text-wrap:balance;letter-spacing:-.01em}
 
@@ -295,7 +300,8 @@ textarea.inp{resize:vertical;min-height:54px}
   <header class="top">
     <div class="brand">
       <small><a class="logo" href="phatlab-admin/" title="Til admin" style="text-decoration:none">PHAT <span>LAB</span></a> · Musikkstudio i Drammen</small>
-      <h1>Produksjon og <em>artister</em></h1>
+      <a class="backcrumb hidden" id="backCrumb" href="#mapper">&#8592; Produksjon og artister</a>
+      <h1 id="pageH1">Produksjon og <em>artister</em></h1>
     </div>
     <div class="tgroup">
       <a class="btn" href="phatlab-admin/" title="Tilbake til Admin">&#8592; Admin</a>
@@ -434,6 +440,10 @@ function sortedArtists(){ return artists.slice().sort((a,b)=>(a.createdAt||0)-(b
 function render(){
   if(view.artist!=="alle" && loaded.a && !artistById(view.artist)){ view.artist="alle"; view.folders=true; }
   document.body.classList.toggle("foldermode", !!view.folders);
+  { const a = view.folders ? null : artistById(view.artist); const h = $("pageH1");
+    $("backCrumb").classList.toggle("hidden", !!view.folders);
+    if (view.folders) { h.innerHTML = "Produksjon og <em>artister</em>"; document.title = "Produksjon og artister · Phat Lab"; }
+    else { h.innerHTML = a ? esc(a.name) : "Alle <em>låter</em>"; if (a) h.style.setProperty("--ac", a.color || "#D946EF"); document.title = (a ? a.name : "Alle låter") + " · Produksjon og artister"; } }
   if(view.folders){ renderFolderHead(); renderFolders(); return; }
   renderTabs(); renderToolbar(); renderStats(); renderLegend(); renderTimeline(); renderTable();
 }
@@ -484,7 +494,7 @@ function renderTabs(){
   const cur = artistById(view.artist);
   const opts = `<option value="alle" ${view.artist==="alle"?"selected":""}>Alle artister (${songs.length})</option>` +
     sortedArtists().map(a=>`<option value="${esc(a.id)}" ${view.artist===a.id?"selected":""}>${esc(a.name)} (${cnt(a.id)})</option>`).join("");
-  $("tabs").innerHTML = `<a class="btn" href="#mapper">← Alle artister</a><div class="artistpick">
+  $("tabs").innerHTML = `<div class="artistpick">
       <span class="adot" style="--dc:${cur?esc(cur.color||"#888"):"var(--muted)"}"></span>
       <label class="sr" for="artistSel">Velg artist</label>
       <select id="artistSel" class="asel">${opts}</select>
