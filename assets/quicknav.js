@@ -48,7 +48,7 @@
     document.body.insertBefore(n, document.body.firstChild);
     const on = n.querySelector(".on"); if (on && n.scrollWidth > n.clientWidth) n.scrollLeft = on.offsetLeft - 60;
   }
-  function check() { if (tok()) build(); }
+  function check() { if (window.top !== window) return; if (tok()) build(); }
   if (document.body) check(); else document.addEventListener("DOMContentLoaded", check);
   // Vis raden med en gang etter innlogging med PIN
   let tries = 0; const iv = setInterval(() => { if (document.getElementById("qnav") || ++tries > 240) return clearInterval(iv); check(); }, 1000);

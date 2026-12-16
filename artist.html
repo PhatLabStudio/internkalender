@@ -35,19 +35,21 @@ table.pay .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowr
 .swatch{width:30px;height:30px;border-radius:50%;border:2px solid transparent;background:var(--dc);cursor:pointer;box-shadow:inset 0 0 0 2px rgba(0,0,0,.25)}
 .swatch[aria-pressed="true"]{border-color:#fff;box-shadow:0 0 0 2px var(--dc)}
 .flab{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+.prodframe{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#0A0A0F}
+.prodframe iframe{display:block;width:100%;height:calc(100vh - 150px);min-height:560px;border:0}
 .danger-zone{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px;border-color:rgba(255,107,107,.35)}
 .vis{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);cursor:pointer}
 .vis input{accent-color:#D946EF}
 </style>
 </head>
 <body>
-<script src="assets/quicknav.js?v=202612163"></script>
+<script src="assets/quicknav.js?v=202612164"></script>
 <header class="top">
   <a class="logo" href="phatlab-admin/">PHAT <span>LAB</span></a>
   <span class="crumb">/ <a href="phatlab-admin/">Admin</a> / <a href="produksjon.html#mapper">Produksjon og artister</a> / <span id="crumbName">Artist</span></span>
   <span class="spacer"></span>
   <span class="navlinks">
-    <a class="btn ghost sm" id="navProd" href="produksjon.html">Produksjonskalender</a>
+    <a class="btn ghost sm" id="navProd" href="#kalender">Produksjonskalender</a>
     <a class="btn ghost sm" id="navReview" href="review.html">Review</a>
   </span>
   <button class="btn ghost sm" id="logout" type="button">Logg ut</button>
@@ -72,7 +74,7 @@ table.pay .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowr
 
   <nav class="tabs" id="tabs">
     <button type="button" data-t="laater" class="on">Låter <span class="n" id="nSongs"></span></button>
-    <button type="button" data-t="kalender">Kalender og planer</button>
+    <button type="button" data-t="kalender">Produksjonskalender</button>
     <button type="button" data-t="some">Sosiale medier <span class="n" id="nSome"></span></button>
     <button type="button" data-t="dok">Dokumenter <span class="n" id="nDocs"></span></button>
     <button type="button" data-t="profil">Profil</button>
@@ -90,8 +92,7 @@ table.pay .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowr
 
   <!-- KALENDER -->
   <section id="v-kalender" class="hidden">
-    <div class="ph" style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap"><h2>Produksjonskalender</h2><span class="spacer"></span><a class="btn sub sm" id="editInProd" href="produksjon.html">Rediger i produksjonskalenderen</a></div>
-    <div id="timeline"></div>
+    <div class="prodframe"><iframe id="prodFrame" title="Produksjonskalender"></iframe></div>
     <div class="grid2" style="margin-top:18px">
       <div class="panel">
         <div class="ph"><h2>Kommer</h2><span class="muted" style="font-size:13px">Steg, studiotid og milepæler</span></div>
@@ -322,7 +323,12 @@ function renderTabs() {
   $("tabs").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
   for (const t of ["laater", "kalender", "some", "dok", "profil", "okonomi", "portal"]) $("v-" + t).classList.toggle("hidden", t !== tab);
   if (tab === "okonomi") loadFin();
+  if (tab === "kalender") { const f = $("prodFrame"); if (!f.src) f.src = "produksjon.html?embed=1&artist=" + encodeURIComponent(AID); prodDirty = true; }
+  else if (prodDirty && D) { prodDirty = false; load(); }
 }
+let prodDirty = false;
+window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h && h !== tab && $("v-" + h)) { tab = h; renderTabs(); window.scrollTo({ top: $("tabs").offsetTop - 70, behavior: "smooth" }); } });
+window.addEventListener("message", (e) => { if (e.origin === location.origin && e.data && e.data.type === "prod-changed") prodDirty = true; });
 const hidden = () => new Set(D.profile.hidden_songs || []);
 
 function render() {
@@ -331,7 +337,7 @@ function render() {
   document.documentElement.style.setProperty("--ac", a.color || "#D946EF");
   $("crumbName").textContent = a.name; $("name").textContent = a.name; $("avatar").textContent = P.initials(a.name);
   $("heroSub").textContent = [pr.genre, pr.contact_name, pr.email, pr.phone].filter(Boolean).join(" · ") || "Legg inn kontaktinfo under Profil";
-  $("navProd").href = $("editInProd").href = "produksjon.html#artist-" + encodeURIComponent(a.id);
+  $("navProd").href = "#kalender";
   $("navReview").href = "review.html?a=" + encodeURIComponent(a.id);
   $("previewPortal").classList.add("hidden");
   const dbx = P.safeUrl(a.dropbox); $("dbxBtn").classList.toggle("hidden", !dbx); $("dbxAdd").classList.toggle("hidden", !!dbx); if (dbx) $("dbxBtn").href = dbx;
@@ -392,12 +398,11 @@ function renderSongs() {
     for (const r of loose) { const rv = el("div", "rv"); const g = el("div", "grow"); g.append(el("b", null, r.title), document.createTextNode(" · " + r.versions + " versjoner" + (r.archived ? " · arkivert" : ""))); const o = el("a", "btn sub sm", "Åpne ↗"); o.href = "review.html?p=" + encodeURIComponent(r.id) + "&from=artist&aid=" + encodeURIComponent(AID); rv.append(g, o); c.appendChild(rv); }
     box.appendChild(c);
   }
-  if (!D.songs.length && !loose.length) { const e = el("div", "empty"); e.innerHTML = "Ingen låter ennå. Legg dem inn i <a href=\"produksjon.html#artist-" + esc(encodeURIComponent(AID)) + "\">produksjonskalenderen</a>."; box.appendChild(e); }
+  if (!D.songs.length && !loose.length) { const e = el("div", "empty"); e.innerHTML = "Ingen låter ennå. Legg dem inn i <a href=\"#kalender\">produksjonskalenderen</a>."; box.appendChild(e); }
 }
 
 /* ---------- Kalender og planer ---------- */
 function renderCal() {
-  P.renderTimeline($("timeline"), D.songs);
   P.renderAgenda($("agenda"), P.agendaItems(D.songs, [...D.plans, ...P.releasePlans(D.songs, D.releases)], D.bookings).slice(0, 30), (p) => { if (!p._release) openPlan(p); });
   const box = $("plans"); box.replaceChildren();
   if (!D.plans.length) box.appendChild(el("div", "empty", "Ingen milepæler ennå. Legg inn releasedatoer, frister og andre planer."));

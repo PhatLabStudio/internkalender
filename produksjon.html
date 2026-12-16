@@ -41,6 +41,10 @@ header.top{display:flex;align-items:flex-end;justify-content:space-between;gap:1
 .brand .backcrumb+h1{margin-top:2px}
 .brand small+.backcrumb{display:flex;width:max-content}
 .backcrumb.hidden{display:none!important}
+html.embed header.top .brand,html.embed #addArtist,html.embed #logoutBtn,html.embed #tabs,html.embed #qnav{display:none!important}
+html.embed header.top{justify-content:flex-end;margin:0 0 6px}
+html.embed .wrap{padding-top:12px!important;padding-bottom:20px!important;gap:12px}
+html.embed header.top{margin-bottom:-4px}
 h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 h1{font:700 clamp(24px,3vw,32px)/1.1 var(--f-display);margin:0;text-wrap:balance;letter-spacing:-.01em}
 
@@ -295,7 +299,7 @@ textarea.inp{resize:vertical;min-height:54px}
 </style>
 </head>
 <body>
-<script src="assets/quicknav.js?v=202612163"></script>
+<script src="assets/quicknav.js?v=202612164"></script>
 <div class="wrap">
   <header class="top">
     <div class="brand">
@@ -393,7 +397,17 @@ const loaded = {a:false, s:false};
 const view = { artist:"alle", zoom:1, start: mondayOf(todayN - 14), person:"" };
 let modal = null; // {kind:'song'|'artist', draft, isNew, focusStep, armed}
 
-function readHash(){ const h=location.hash.replace(/^#/,""); view.artist = h.startsWith("artist-") ? h.slice(7) : "alle"; view.folders = !h || h==="mapper"; }
+/* Innebygd i artistprofilen (artist.html?…#kalender): bare én artist, uten topp og artistvalg */
+const QS = new URLSearchParams(location.search), EMBED = QS.get("embed") === "1", EMBED_ARTIST = QS.get("artist") || "";
+if (EMBED) document.documentElement.classList.add("embed");
+function go(url){ if (EMBED) { try { window.top.location.href = new URL(url, location.href).href; return; } catch {} } location.href = url; }
+function readHash(){
+  if (EMBED) { view.artist = EMBED_ARTIST || "alle"; view.folders = false; return; }
+  const h=location.hash.replace(/^#/,"");
+  // Én artist åpnes nå i artistprofilen, der produksjonskalenderen er en egen fane
+  if (h.startsWith("artist-")) { location.replace("artist.html?id=" + encodeURIComponent(h.slice(7)) + "#kalender"); return; }
+  view.artist = "alle"; view.folders = !h || h==="mapper";
+}
 readHash();
 window.addEventListener("hashchange", ()=>{ readHash(); render(); });
 
@@ -476,8 +490,8 @@ function renderFolders(){
     if(nextEnd) foot.push(`<span>Neste frist <b>${esc(fmt(isoOf(nextEnd.b)))}</b></span>`);
     if(openRv) foot.push(`<span><b>${openRv}</b> åpne review-kommentarer</span>`);
 
-    const target = g.id ? "artist-"+g.id : "alle";
-    html += `<a class="fcard" href="#${esc(target)}" style="--fc:${esc(g.color)};text-decoration:none">
+    const target = g.id ? "artist.html?id="+encodeURIComponent(g.id)+"#kalender" : "#alle";
+    html += `<a class="fcard" href="${esc(target)}" style="--fc:${esc(g.color)};text-decoration:none">
       <div class="ft"><div class="fi">${esc((g.name||"?").trim().charAt(0).toUpperCase())}</div><div><h3>${esc(g.name)}</h3><div class="fs">${running.length ? running.length+" steg pågår" : sl.length ? "Ingen aktive steg" : "Tom mappe"}</div></div></div>
       <div class="fnow">${lines}</div>
       <div class="ffoot">${foot.join("")}</div>
@@ -719,12 +733,12 @@ function reviewChip(s){
 document.addEventListener("click", e=>{
   const p = e.target.closest("[data-profile-artist]"); if(!p) return;
   e.preventDefault(); e.stopPropagation();
-  location.href = "artist.html?id=" + encodeURIComponent(p.dataset.profileArtist);
+  go("artist.html?id=" + encodeURIComponent(p.dataset.profileArtist));
 }, true);
 document.addEventListener("click", e=>{
   const r = e.target.closest("[data-rv-artist]"); if(!r) return;
   e.preventDefault(); e.stopPropagation();
-  location.href = "review.html?a=" + encodeURIComponent(r.dataset.rvArtist);
+  go("review.html?a=" + encodeURIComponent(r.dataset.rvArtist));
 }, true);
 document.addEventListener("click", async e=>{
   const b = e.target.closest("[data-review-new]"); if(!b) return;
@@ -733,7 +747,7 @@ document.addEventListener("click", async e=>{
   b.disabled = true; b.textContent = "Lager…";
   const {data, error} = await sb.rpc("rv_create_project_for_song", {sid: b.dataset.reviewNew});
   if(error){ toast(errMsg(error)); b.disabled = false; b.textContent = "＋ Review"; return; }
-  location.href = "review.html?p=" + encodeURIComponent(data);
+  go("review.html?p=" + encodeURIComponent(data));
 }, true);
 async function refresh(kinds){
   if(!sb) return;
@@ -752,6 +766,7 @@ async function write(kind, op, payload){
     const {error} = op==="upsert" ? await q.upsert(payload) : await q.delete().eq("id", payload);
     if(error) throw error;
     await refresh(op==="delete" ? undefined : [kind]);
+    if (EMBED) try { window.parent.postMessage({ type: "prod-changed" }, location.origin); } catch {}
     return true;
   }catch(e){
     if(/row-level security|permission denied/i.test((e&&e.message)||"")){ try{ await checkSession(); }catch(_){} }
@@ -973,14 +988,14 @@ document.addEventListener("click", async e=>{
       if(!modal.armed){ modal.armed=true; renderModal(); return; }
       const id=d.id; closeModal();
       for(const s of songs.filter(s=>s.artistId===id)) await deleteSong(s.id);
-      await deleteArtist(id); location.hash="mapper"; return;
+      await deleteArtist(id); if (EMBED) go("produksjon.html#mapper"); else location.hash="mapper"; return;
     }
     if(act==="saveArtist"){
       d.name=(d.name||"").trim(); if(!d.name){ toast("Skriv inn et navn."); return; }
       d.dropbox=(d.dropbox||"").trim(); if(d.dropbox && !/^https?:\/\//i.test(d.dropbox)) d.dropbox="https://"+d.dropbox;
       if(d.dropbox && !safeUrl(d.dropbox)){ toast("Lenken må starte med https:// og kan ikke ha mellomrom."); const f=$("a-dbx"); if(f) f.focus(); return; }
       const ok = await saveArtist(d);
-      if(ok){ const isNew=modal.isNew; closeModal(); if(isNew) location.href="artist.html?id="+encodeURIComponent(d.id)+"#profil"; }
+      if(ok){ const isNew=modal.isNew; closeModal(); if(isNew) go("artist.html?id="+encodeURIComponent(d.id)+"#profil"); }
       return;
     }
   }
